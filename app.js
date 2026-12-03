@@ -1,0 +1,70 @@
+// إعدادات Supabase: أضف رابط المشروع ومفتاح anon/publishable بعد تجهيز الإعدادات.
+const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY";
+
+const $ = (id) => document.getElementById(id);
+let isSignUp = false;
+let supabaseClient = null;
+
+if (window.supabase && SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.startsWith("PASTE_")) {
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+function showMessage(message, good = false) {
+  $("authMessage").textContent = message;
+  $("authMessage").style.color = good ? "#7ee0b2" : "#ffb7b7";
+}
+function showChat() {
+  $("authView").classList.add("hidden");
+  $("chatView").classList.remove("hidden");
+}
+function showAuth() {
+  $("chatView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+}
+$("toggleAuth").addEventListener("click", () => {
+  isSignUp = !isSignUp;
+  $("authTitle").textContent = isSignUp ? "إنشاء حساب" : "تسجيل الدخول";
+  $("authButton").textContent = isSignUp ? "إنشاء الحساب" : "تسجيل الدخول";
+  $("toggleAuth").textContent = isSignUp ? "لديك حساب؟ تسجيل الدخول" : "إنشاء حساب جديد";
+  showMessage("");
+});
+$("authButton").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if (!email || password.length < 6) return showMessage("أدخل بريدك الإلكتروني وكلمة مرور من 6 أحرف على الأقل.");
+  if (!supabaseClient) return showMessage("الموقع جاهز كواجهة أولية. نحتاج ربط إعدادات Supabase قبل تفعيل الحسابات.");
+  const method = isSignUp ? "signUp" : "signInWithPassword";
+  const { data, error } = await supabaseClient.auth[method]({ email, password });
+  if (error) return showMessage(error.message);
+  if (isSignUp && !data.session) return showMessage("تم إنشاء الحساب. افحص بريدك لتأكيده.", true);
+  showChat();
+});
+$("signOut").addEventListener("click", async () => {
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  showAuth();
+});
+$("newChat").addEventListener("click", () => {
+  $("messages").innerHTML = "";
+  addBubble("مرحباً! اكتب سؤالك للبدء.", false);
+});
+function addBubble(text, isUser) {
+  const bubble = document.createElement("div");
+  bubble.className = "bubble " + (isUser ? "user-bubble" : "assistant-bubble");
+  bubble.textContent = text;
+  $("messages").appendChild(bubble);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+$("chatForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const prompt = $("prompt").value.trim();
+  if (!prompt) return;
+  addBubble(prompt, true);
+  $("prompt").value = "";
+  addBubble("واجهة المحادثة تعمل. سيتم ربط محرك الذكاء الاصطناعي وحفظ المحادثات في المرحلة التالية.", false);
+});
+if (supabaseClient) {
+  supabaseClient.auth.getSession().then(({ data }) => {
+    if (data.session) showChat();
+  });
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>101 AI — مساعدك الذكي</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">101</span><span>101 AI</span></a>
+      <span class="status"><i></i> مساحة ذكية</span>
+    </header>
+
+    <section id="authView" class="auth-view">
+      <div class="hero">
+        <div class="eyebrow">مساحة تفكيرك تبدأ هنا</div>
+        <h1>مرحباً بك في <span>101 AI</span></h1>
+        <p>اسأل، تعلّم، اكتب، واكتشف أفكاراً جديدة بمساعدة الذكاء الاصطناعي.</p>
+      </div>
+      <div class="panel auth-panel">
+        <h2 id="authTitle">تسجيل الدخول</h2>
+        <p class="muted">استخدم بريدك الإلكتروني للمتابعة</p>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" placeholder="name@example.com" autocomplete="email">
+        <label for="password">كلمة المرور</label>
+        <input id="password" type="password" placeholder="••••••••" autocomplete="current-password">
+        <button id="authButton" class="primary">تسجيل الدخول</button>
+        <button id="toggleAuth" class="text-button">إنشاء حساب جديد</button>
+        <p id="authMessage" class="message" aria-live="polite"></p>
+      </div>
+      <p class="footnote">نسخة تجريبية أولى من 101 AI</p>
+    </section>
+
+    <section id="chatView" class="chat-view hidden">
+      <aside class="sidebar">
+        <div class="side-title">101 AI</div>
+        <button id="newChat" class="new-chat">＋ محادثة جديدة</button>
+        <div class="side-note">أهلاً بك في مساحتك الخاصة.</div>
+        <button id="signOut" class="signout">تسجيل الخروج</button>
+      </aside>
+      <div class="chat-main">
+        <div class="chat-heading">
+          <div><span class="eyebrow">مساعدك الشخصي</span><h2>بماذا تفكر اليوم؟</h2></div>
+          <span class="avatar">101</span>
+        </div>
+        <div id="messages" class="messages">
+          <div class="welcome-card">
+            <div class="spark">✦</div>
+            <h3>أهلاً بك في 101 AI</h3>
+            <p>اكتب سؤالك في الأسفل. هذه النسخة واجهة أولية، وسيتم ربط محرك الذكاء الاصطناعي في الخطوة التالية.</p>
+          </div>
+        </div>
+        <form id="chatForm" class="composer">
+          <textarea id="prompt" rows="1" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك"></textarea>
+          <button class="send" type="submit" aria-label="إرسال">➤</button>
+        </form>
+        <p class="disclaimer">قد يخطئ الذكاء الاصطناعي؛ راجع المعلومات المهمة دائماً.</p>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
