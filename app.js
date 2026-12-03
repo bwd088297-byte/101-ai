@@ -1,6 +1,6 @@
 // إعدادات Supabase: أضف رابط المشروع ومفتاح anon/publishable بعد تجهيز الإعدادات.
-const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://cbyqidwypjapkbekopxz.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_B7sUPo3ydG_B3xMyKCy3CQ_WXRjO9wC";
 
 const $ = (id) => document.getElementById(id);
 let isSignUp = false;
