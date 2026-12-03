@@ -35,13 +35,139 @@ function showAuth() {
   $("authView").classList.remove("hidden");
 }
 
+// قراءة الردود بصوت
+function speakText(text, button) {
+  if (!("speechSynthesis" in window)) {
+    $("voiceStatus").textContent = "المتصفح لا يدعم القراءة الصوتية.";
+    return;
+  }
+
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+
+    document.querySelectorAll(".speak-button").forEach((b) => {
+      b.textContent = "🔊";
+    });
+
+    if (button) button.textContent = "🔊";
+    return;
+  }
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "ar-IQ";
+  utterance.rate = 1;
+  utterance.pitch = 1;
+
+  utterance.onstart = () => {
+    if (button) button.textContent = "⏹";
+    $("voiceStatus").textContent = "جاري قراءة الرد...";
+  };
+
+  utterance.onend = () => {
+    document.querySelectorAll(".speak-button").forEach((b) => {
+      b.textContent = "🔊";
+    });
+    $("voiceStatus").textContent = "اضغط على المايك للتحدث";
+  };
+
+  utterance.onerror = () => {
+    if (button) button.textContent = "🔊";
+    $("voiceStatus").textContent = "تعذرت قراءة الرد.";
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
 // إنشاء فقاعة رسالة
 function addBubble(text, isUser) {
   const bubble = document.createElement("div");
   bubble.className = "bubble " + (isUser ? "user-bubble" : "assistant-bubble");
   bubble.textContent = text;
+
+  if (!isUser) {
+    const speakButton = document.createElement("button");
+    speakButton.className = "speak-button";
+    speakButton.type = "button";
+    speakButton.textContent = "🔊";
+    speakButton.title = "استمع إلى الرد";
+    speakButton.style.cssText =
+      "display:block;margin-top:10px;background:#153c25;color:#75ffb2;border:1px solid #287348;border-radius:9px;padding:7px 12px;cursor:pointer;";
+
+    speakButton.addEventListener("click", () => {
+      speakText(text, speakButton);
+    });
+
+    bubble.appendChild(speakButton);
+  }
+
   $("messages").appendChild(bubble);
   $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+// إعداد المايك والتعرف على الكلام
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let isListening = false;
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "ar-IQ";
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => {
+    isListening = true;
+    $("voiceButton").classList.add("listening");
+    $("voiceButton").textContent = "⏹";
+    $("voiceStatus").textContent = "أستمع إليك الآن... تحدث";
+  };
+
+  recognition.onresult = (event) => {
+    let transcript = "";
+
+    for (let i = 0; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+
+    $("prompt").value = transcript;
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    $("voiceButton").classList.remove("listening");
+    $("voiceButton").textContent = "🎙";
+    $("voiceStatus").textContent = "تم تحويل كلامك إلى نص.";
+    $("prompt").focus();
+  };
+
+  recognition.onerror = (event) => {
+    $("voiceStatus").textContent =
+      event.error === "not-allowed"
+        ? "اسمح للمتصفح باستخدام المايك."
+        : "تعذر استخدام المايك. حاول مرة أخرى.";
+  };
+}
+
+if ($("voiceButton")) {
+  $("voiceButton").addEventListener("click", () => {
+    if (!recognition) {
+      $("voiceStatus").textContent =
+        "التعرف على الصوت غير مدعوم. افتح الموقع بمتصفح Chrome.";
+      return;
+    }
+
+    if (isListening) {
+      recognition.stop();
+    } else {
+      try {
+        recognition.start();
+      } catch (error) {
+        $("voiceStatus").textContent = "انتظر قليلاً ثم حاول مجدداً.";
+      }
+    }
+  });
 }
 
 // حفظ رسالة في قاعدة البيانات
@@ -85,6 +211,10 @@ async function createConversation(title = "محادثة جديدة") {
 
 // فتح محادثة سابقة
 async function openConversation(id) {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
   currentConversation = id;
   $("messages").innerHTML = "";
 
@@ -137,6 +267,11 @@ async function loadConversations() {
 $("newChat").addEventListener("click", async () => {
   $("messages").innerHTML = "";
   currentConversation = null;
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
   await createConversation();
   addBubble("مرحباً! اكتب سؤالك للبدء.", false);
   await loadConversations();
@@ -182,6 +317,7 @@ $("authButton").addEventListener("click", async () => {
   }
 
   currentUser = data.user;
+  currentConversation = null;
   showChat();
   await loadConversations();
 
@@ -193,6 +329,9 @@ $("authButton").addEventListener("click", async () => {
 // تسجيل الخروج
 $("signOut").addEventListener("click", async () => {
   await supabaseClient.auth.signOut();
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
   currentUser = null;
   currentConversation = null;
   showAuth();
